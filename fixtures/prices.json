@@ -1,0 +1,71 @@
+{
+  "status": "ok",
+  "prices": {
+    "image": {
+      "z-image": 1.2,
+      "nano-banana-pro-1k": 14.4,
+      "nano-banana-pro-2k": 16.5,
+      "nano-banana-pro-4k": 23,
+      "gpt-image-1.5": 20,
+      "seedream-4.5": 15,
+      "gpt-image-2": 19,
+      "gpt-image-2-edit": 22,
+      "nano-banana-2-1k": 15,
+      "nano-banana-2-2k": 18,
+      "nano-banana-2-4k": 25,
+      "nano-banana-2-lite": 9,
+      "seedream-5-lite": 15,
+      "seedream-5-lite-edit": 18,
+      "grok-image": 18
+    },
+    "text": {
+      "gemini-omni-character": 49,
+      "gemini-omni-audio": 39
+    },
+    "video": {
+      "grok-ttv": 36,
+      "grok-ttv-10": 196,
+      "grok-ttv-20": 316,
+      "grok-ttv-30": 436,
+      "veo3.1": 120,
+      "veo3": 570,
+      "veo3_fast": 120,
+      "kling-3.0-std": 250,
+      "kling-3.0-pro": 549,
+      "topview-url-video": 149,
+      "gemini-omni-video": 149
+    },
+    "voice": {
+      "el-tts-turbo": 29,
+      "el-tts-multilingual-v2": 39,
+      "el-dialogue-v3": 49,
+      "my-voice-tts": 29,
+      "el-sound-fx-v2": 19,
+      "gemini-flash-tts": 13,
+      "gemini-pro-tts": 18
+    },
+    "music": {
+      "suno-v5": 89,
+      "suno-v5-instrumental": 89,
+      "suno-v5.5": 99,
+      "suno-v5.5-instrumental": 99,
+      "suno-voice-create": 50
+    },
+    "other": {
+      "resize-2k": 30,
+      "resize-4k": 50,
+      "veed-avatar": 79,
+      "grok-itv": 36,
+      "grok-itv-10": 196,
+      "grok-itv-20": 316,
+      "grok-itv-30": 436,
+      "grok-extend": 144,
+      "grok-upscale": 72,
+      "seedance-2": 1188,
+      "seedance-2-fast": 708,
+      "seedance-2-mini": 56
+    }
+  },
+  "note": "Only models available to POST /generate are listed. Chat, chatbot-training and per-second tariff keys are billed elsewhere and are not generation models.",
+  "hidden_non_generation_keys": 92
+}

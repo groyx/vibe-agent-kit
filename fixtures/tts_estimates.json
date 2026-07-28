@@ -1,0 +1,148 @@
+{
+  "1": {
+    "valid": true,
+    "dry_run": true,
+    "model": "el-tts-turbo",
+    "type": "voice",
+    "estimated_cost_rub": 8,
+    "balance": {
+      "current": 600,
+      "after": 592
+    },
+    "daily_spend": {
+      "limit": 500,
+      "today": 0,
+      "within_limit": true
+    },
+    "validation": {
+      "media": [],
+      "required_missing": []
+    },
+    "rejected": [],
+    "valid_params": [
+      "type",
+      "model",
+      "prompt",
+      "callback_url",
+      "strict",
+      "idempotency_key",
+      "voice_id",
+      "language_code",
+      "stability",
+      "similarity_boost",
+      "style",
+      "speed"
+    ],
+    "warnings": []
+  },
+  "900": {
+    "valid": true,
+    "dry_run": true,
+    "model": "el-tts-turbo",
+    "type": "voice",
+    "estimated_cost_rub": 8,
+    "balance": {
+      "current": 600,
+      "after": 592
+    },
+    "daily_spend": {
+      "limit": 500,
+      "today": 0,
+      "within_limit": true
+    },
+    "validation": {
+      "media": [],
+      "required_missing": []
+    },
+    "rejected": [],
+    "valid_params": [
+      "type",
+      "model",
+      "prompt",
+      "callback_url",
+      "strict",
+      "idempotency_key",
+      "voice_id",
+      "language_code",
+      "stability",
+      "similarity_boost",
+      "style",
+      "speed"
+    ],
+    "warnings": []
+  },
+  "1001": {
+    "valid": true,
+    "dry_run": true,
+    "model": "el-tts-turbo",
+    "type": "voice",
+    "estimated_cost_rub": 16,
+    "balance": {
+      "current": 600,
+      "after": 584
+    },
+    "daily_spend": {
+      "limit": 500,
+      "today": 0,
+      "within_limit": true
+    },
+    "validation": {
+      "media": [],
+      "required_missing": []
+    },
+    "rejected": [],
+    "valid_params": [
+      "type",
+      "model",
+      "prompt",
+      "callback_url",
+      "strict",
+      "idempotency_key",
+      "voice_id",
+      "language_code",
+      "stability",
+      "similarity_boost",
+      "style",
+      "speed"
+    ],
+    "warnings": []
+  },
+  "5200": {
+    "valid": true,
+    "dry_run": true,
+    "model": "el-tts-turbo",
+    "type": "voice",
+    "estimated_cost_rub": 48,
+    "balance": {
+      "current": 600,
+      "after": 552
+    },
+    "daily_spend": {
+      "limit": 500,
+      "today": 0,
+      "within_limit": true
+    },
+    "validation": {
+      "media": [],
+      "required_missing": []
+    },
+    "rejected": [],
+    "valid_params": [
+      "type",
+      "model",
+      "prompt",
+      "callback_url",
+      "strict",
+      "idempotency_key",
+      "voice_id",
+      "language_code",
+      "stability",
+      "similarity_boost",
+      "style",
+      "speed"
+    ],
+    "warnings": [
+      "prompt exceeds 5000 chars: /generate will run it as a long voiceover (chunked and merged into one mp3) and return voiceover_id + status_url instead of generation_id."
+    ]
+  }
+}

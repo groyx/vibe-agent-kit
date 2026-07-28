@@ -32,11 +32,32 @@ from .errors import ApiError
 # стоят как десять тысяч знаков, а не как одна тысяча.
 CHAR_BLOCK = 1000
 
+# Ставки замерены на боевом API 2026-07-28 через /generate/estimate,
+# а не взяты из публикуемых цифр, потому что цифры расходятся.
+# Для el-tts-turbo: /prices отдаёт 29, описание в /capabilities говорит
+# "6₽ per started 1000 chars", а фактическая смета даёт 8₽ за блок
+# (900 знаков -> 8₽, 1001 знак -> 16₽).
+#
+# Поэтому эти ставки только запасной вариант: источник истины это
+# /generate/estimate, и планировщик спрашивает сначала его.
 PER_BLOCK_RATES: dict[str, float] = {
-    "el-tts-turbo": 6.0,
+    "el-tts-turbo": 8.0,
     "gemini-flash-tts": 13.0,
     "gemini-pro-tts": 18.0,
 }
+
+
+def _estimated_cost(payload: dict) -> float | None:
+    """Достаёт стоимость из ответа сметы.
+
+    Боевой API кладёт её в estimated_cost_rub. Поле cost встречается
+    в ответе /generate, поэтому проверяются оба.
+    """
+    for key in ("estimated_cost_rub", "cost", "estimated_cost"):
+        value = payload.get(key)
+        if isinstance(value, (int, float)):
+            return float(value)
+    return None
 
 
 @dataclass
@@ -161,15 +182,29 @@ class Planner:
         except ApiError as exc:
             warnings.append(f"{step.name}: смета не получена ({exc.code})")
         else:
-            cost = payload.get("cost")
-            if isinstance(cost, (int, float)):
+            # Смета отвечает 200 даже на заведомо неверный запрос, а вердикт
+            # кладёт в поле valid. Клиент, который смотрит только на HTTP-код,
+            # примет "valid": false за успех и посчитает нулевую стоимость
+            # настоящей.
+            if payload.get("valid") is False:
+                for text in payload.get("warnings") or []:
+                    warnings.append(f"{step.name}: {text}")
+                if not payload.get("warnings"):
+                    warnings.append(f"{step.name}: смета вернула valid=false без пояснений")
+                return None
+
+            for text in payload.get("warnings") or []:
+                warnings.append(f"{step.name}: {text}")
+
+            cost = _estimated_cost(payload)
+            if cost is not None:
                 step.estimated_by = "платформа"
-                return float(cost)
-            warnings.append(f"{step.name}: в ответе сметы нет поля cost")
+                return cost
+            warnings.append(f"{step.name}: в ответе сметы нет стоимости")
 
         local = tts_cost(str(step.payload.get("model", "")), str(step.payload.get("prompt", "")))
         if local is not None:
-            step.estimated_by = "локальный тариф"
+            step.estimated_by = "локальный тариф (приблизительно)"
             return local
 
         warnings.append(f"{step.name}: стоимость неизвестна, считаем сценарий неполным")
@@ -182,8 +217,10 @@ class Planner:
             warnings.append(f"остаток суточного лимита неизвестен ({exc.code})")
             return None
 
+        # Боевой /me отдаёт daily_spend_today. Остальные имена оставлены
+        # на случай, если контракт поменяется.
         limit = _first_number(me, ("daily_spend_limit", "daily_limit"))
-        spent = _first_number(me, ("daily_spent", "spent_today"))
+        spent = _first_number(me, ("daily_spend_today", "daily_spent", "spent_today"))
         if limit is None:
             return None
         return max(0.0, limit - (spent or 0.0))

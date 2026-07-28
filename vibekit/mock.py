@@ -32,25 +32,38 @@ from typing import Any
 
 from .client import HttpResponse
 
-# Каталог по разделу "Модели и тарификация" документации. Цены в рублях.
-# per_block означает тариф за каждую НАЧАТУЮ тысячу символов.
+# Цены и наборы параметров сняты с боевых /prices и /capabilities
+# 2026-07-28 (снимки лежат в fixtures/). Это важно: догадки по документации
+# расходились с реальностью в разы. Например seedance-2 стоит 1188₽,
+# а не 89₽, как можно было заключить из описания.
+#
+# per_block означает тариф за каждую НАЧАТУЮ тысячу символов. Ставка
+# для el-tts-turbo замерена сметой: 900 знаков стоят 8₽, 1001 знак 16₽.
+# Публикуемые цифры при этом другие: /prices отдаёт 29, а описание модели
+# в /capabilities говорит "6₽ per started 1000 chars".
 CATALOG: dict[str, dict] = {
     # видео
-    "grok-ttv-10": {"type": "video", "cost": 149, "params": {"duration", "resolution", "aspect_ratio"}},
-    "grok-itv-10": {"type": "video", "cost": 149, "params": {"duration", "resolution", "image_urls"}},
-    "veo3_fast": {"type": "video", "cost": 120, "params": {"duration", "resolution", "aspect_ratio"}},
-    "seedance-2": {"type": "video", "cost": 89, "params": {"duration", "aspect_ratio", "image_urls"}},
-    "seedance-2-mini": {"type": "video", "cost": 89, "params": {"duration", "aspect_ratio"}},
-    "kling-3.0-std": {"type": "video", "cost": 110, "params": {"duration", "image_urls"}},
-    "kling-3.0-pro": {"type": "video", "cost": 180, "params": {"duration", "image_urls"}},
+    "veo3_fast": {"type": "video", "cost": 120, "params": {"duration", "resolution", "aspect_ratio", "image_urls", "generation_type"}},
+    "veo3.1": {"type": "video", "cost": 120, "params": {"duration", "resolution", "image_urls", "generation_type"}},
+    "veo3": {"type": "video", "cost": 570, "params": {"duration", "resolution", "image_urls", "generation_type"}},
+    "grok-ttv-10": {"type": "video", "cost": 196, "params": {"duration", "resolution", "aspect_ratio"}},
+    "grok-ttv-20": {"type": "video", "cost": 316, "params": {"duration", "resolution", "aspect_ratio"}},
+    "kling-3.0-std": {"type": "video", "cost": 250, "params": {"duration", "image_urls"}},
+    "kling-3.0-pro": {"type": "video", "cost": 549, "params": {"duration", "image_urls"}},
+    "topview-url-video": {"type": "video", "cost": 149, "params": {"url"}},
     # изображения
-    "z-image": {"type": "image", "cost": 12, "params": {"aspect_ratio"}},
+    "z-image": {"type": "image", "cost": 1.2, "params": {"aspect_ratio"}},
     "nano-banana-2-lite": {"type": "image", "cost": 9, "params": {"aspect_ratio", "image_input"}},
-    "nano-banana-pro-2k": {"type": "image", "cost": 45, "params": {"aspect_ratio", "image_input"}},
-    "seedream-5-pro": {"type": "image", "cost": 139, "params": {"aspect_ratio"}},
+    "nano-banana-pro-1k": {"type": "image", "cost": 14.4, "params": {"aspect_ratio", "image_input"}},
+    "nano-banana-pro-2k": {"type": "image", "cost": 16.5, "params": {"aspect_ratio", "image_input"}},
+    "nano-banana-pro-4k": {"type": "image", "cost": 23, "params": {"aspect_ratio", "image_input"}},
+    "seedream-4.5": {"type": "image", "cost": 15, "params": {"aspect_ratio"}},
+    "seedream-5-lite": {"type": "image", "cost": 15, "params": {"aspect_ratio"}},
+    "gpt-image-2": {"type": "image", "cost": 19, "params": {"aspect_ratio"}},
+    "grok-image": {"type": "image", "cost": 18, "params": {"aspect_ratio"}},
     # озвучка
-    "el-tts-turbo": {"type": "voice", "per_block": 6, "params": {"voice_id", "language_code", "stability"}},
-    "el-tts-multilingual-v2": {"type": "voice", "cost": 39, "params": {"voice_id", "language_code", "stability"}},
+    "el-tts-turbo": {"type": "voice", "per_block": 8, "params": {"voice_id", "language_code", "stability", "similarity_boost", "style", "speed"}},
+    "el-tts-multilingual-v2": {"type": "voice", "cost": 39, "params": {"voice_id", "language_code", "stability", "similarity_boost", "style", "speed"}},
     "el-dialogue-v3": {"type": "voice", "cost": 49, "params": {"voice_id"}},
     "el-sound-fx-v2": {"type": "voice", "cost": 19, "params": set()},
     "gemini-flash-tts": {"type": "voice", "per_block": 13, "params": {"voice_id", "language_code"}},
@@ -58,6 +71,7 @@ CATALOG: dict[str, dict] = {
     # музыка
     "suno-v5": {"type": "music", "cost": 89, "params": {"duration"}},
     "suno-v5.5": {"type": "music", "cost": 99, "params": {"duration"}},
+    "suno-v5-instrumental": {"type": "music", "cost": 89, "params": {"duration"}},
 }
 
 COMMON_PARAMS = {"type", "model", "prompt", "callback_url", "strict", "idempotency_key"}
@@ -138,13 +152,17 @@ class MockPlatform:
 
         if method == "GET":
             if clean == "/me":
+                # Имена полей сняты с боевого /me 2026-07-28.
+                # Именно daily_spend_today, не daily_spent.
                 return self._ok(
                     {
-                        "token_id": "tok_mock",
-                        "balance": self.balance,
+                        "status": "ok",
+                        "name": "mock token",
+                        "token_prefix": "oc_mock",
                         "daily_spend_limit": self.daily_limit,
-                        "daily_spent": self.daily_spent,
-                        "scopes": ["read", "write"],
+                        "daily_spend_today": self.daily_spent,
+                        "requests_today": len(self.calls),
+                        "requests_total": len(self.calls),
                     }
                 )
             if clean == "/balance":
@@ -198,6 +216,34 @@ class MockPlatform:
         model_name = str(body.get("model", ""))
         model = CATALOG.get(model_name)
         if model is None:
+            # Боевое поведение, снято 2026-07-28: смета на несуществующую
+            # модель отвечает 200 с valid=false и предупреждением, а не
+            # ошибкой. Ошибку даёт только сам /generate.
+            if dry_run:
+                return self._ok(
+                    {
+                        "valid": False,
+                        "dry_run": True,
+                        "model": model_name,
+                        "type": body.get("type"),
+                        "estimated_cost_rub": 0,
+                        "balance": {"current": self.balance, "after": self.balance},
+                        "daily_spend": {
+                            "limit": self.daily_limit,
+                            "today": self.daily_spent,
+                            "within_limit": True,
+                        },
+                        "validation": {"media": [], "required_missing": []},
+                        "rejected": [],
+                        "valid_params": None,
+                        "warnings": [
+                            f'Model "{model_name}" is NOT available for /generate — '
+                            f"the request would be rejected (nothing charged).",
+                            f'Unknown model "{model_name}" — not in catalog; '
+                            f"params not validated.",
+                        ],
+                    }
+                )
             return self._error("model_not_supported", 422, f"модель {model_name!r} не найдена")
 
         prompt = str(body.get("prompt", ""))
@@ -229,9 +275,33 @@ class MockPlatform:
         cost = self._cost(model, prompt)
 
         if dry_run:
-            payload = {"status": "ok", "cost": cost, "model": model_name}
+            # Форма снята с боевой сметы 2026-07-28. Важные детали:
+            # стоимость лежит в estimated_cost_rub, а не в cost, и вердикт
+            # в поле valid при HTTP 200. Клиент, смотрящий только на код
+            # ответа, примет отказ за успех.
+            payload = {
+                "valid": True,
+                "dry_run": True,
+                "model": model_name,
+                "type": model["type"],
+                "estimated_cost_rub": cost,
+                "balance": {"current": self.balance, "after": self.balance - cost},
+                "daily_spend": {
+                    "limit": self.daily_limit,
+                    "today": self.daily_spent,
+                    "within_limit": self.daily_spent + cost <= self.daily_limit,
+                },
+                "validation": {"media": [], "required_missing": []},
+                "rejected": [],
+                "valid_params": sorted(COMMON_PARAMS | model["params"]),
+                "warnings": [],
+            }
             if long_voiceover:
-                payload |= {"long_voiceover": True, "chars": len(prompt)}
+                payload["warnings"].append(
+                    "prompt exceeds 5000 chars: /generate will run it as a long "
+                    "voiceover (chunked and merged into one mp3) and return "
+                    "voiceover_id + status_url instead of generation_id."
+                )
             return self._ok(payload)
 
         if cost > self.balance:

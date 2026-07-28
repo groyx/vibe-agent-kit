@@ -49,14 +49,19 @@ def ad_scenario():
 @pytest.mark.parametrize(
     "text_len,expected",
     [
-        (1, 6),        # начатая тысяча тарифицируется целиком
-        (999, 6),
-        (1000, 6),
-        (1001, 12),    # 1001 символ это уже две тысячи
-        (4800, 30),
+        (1, 8),        # начатая тысяча тарифицируется целиком
+        (999, 8),
+        (1000, 8),
+        (1001, 16),    # 1001 символ это уже две тысячи
+        (4800, 40),
     ],
 )
 def test_tts_is_charged_per_started_thousand(text_len, expected):
+    """Ставка замерена на боевом API: 900 знаков 8₽, 1001 знак 16₽.
+
+    Публикуемые цифры другие: /prices отдаёт 29, а описание модели
+    в /capabilities говорит про 6₽ за блок.
+    """
     assert tts_cost("el-tts-turbo", "а" * text_len) == expected
 
 
@@ -65,8 +70,8 @@ def test_ten_short_lines_cost_ten_times_more_than_one_batched_call():
     lines = ["короткая реплика"] * 10
     separate, together = batching_savings("el-tts-turbo", lines)
 
-    assert separate == 60
-    assert together == 6
+    assert separate == 80
+    assert together == 8
 
 
 @pytest.mark.asyncio
@@ -76,7 +81,7 @@ async def test_planner_sums_the_whole_scenario_without_spending():
 
     plan = await Planner(client).estimate(ad_scenario())
 
-    assert plan.total == 12 + 6 + 120 + 89
+    assert plan.total == pytest.approx(1.2 + 8 + 120 + 89)
     assert platform.balance == balance_before, "смета не должна списывать"
     assert all(s.estimated_by == "платформа" for s in plan.steps)
 
@@ -89,7 +94,7 @@ async def test_scenario_that_does_not_fit_the_daily_limit_is_refused_whole():
     и упёрся в лимит на середине: результата нет, деньги списаны,
     повторить сегодня нельзя.
     """
-    platform, client = build(daily_limit=150.0)
+    platform, client = build(daily_limit=100.0)
 
     plan, results = await run_if_affordable(client, ad_scenario())
 
@@ -148,7 +153,9 @@ async def test_unpriceable_step_is_flagged_not_silently_zeroed():
     plan = await Planner(client).estimate(steps)
 
     assert plan.steps[0].cost is None
-    assert any("стоимость неизвестна" in w for w in plan.warnings)
+    # боевая смета на несуществующую модель отвечает 200 с valid=false
+    # и текстовым предупреждением, а не ошибкой
+    assert any("Unknown model" in w or "NOT available" in w for w in plan.warnings)
 
     _, results = await run_if_affordable(client, steps)
     assert results == [], "сценарий с неизвестной ценой не запускается"

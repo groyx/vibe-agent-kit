@@ -55,7 +55,7 @@ async def test_image_generation_runs_to_completion():
     result = await job.wait(sleep=sleep, clock=clock)
 
     assert result.ok
-    assert result.cost == 12
+    assert result.cost == 1.2
     assert result.url.startswith("https://lk.vibemarketolog.ru/files/generation/")
 
 
@@ -226,8 +226,8 @@ async def test_run_many_returns_failures_inline_instead_of_exploding():
     platform, client = build()
     sleep, _ = virtual(platform)
 
-    # деньги кончатся на третьей позиции
-    platform.balance = 25.0
+    # деньги кончатся на третьей позиции: z-image стоит 1.2₽
+    platform.balance = 2.5
 
     results = await run_many(
         client,

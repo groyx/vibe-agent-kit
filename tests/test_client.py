@@ -184,9 +184,9 @@ async def test_spent_tracks_what_the_platform_charged():
     )
 
     await client.generate(type="image", model="z-image", prompt="раз")
-    await client.generate(type="image", model="seedream-5-pro", prompt="два")
+    await client.generate(type="image", model="nano-banana-pro-2k", prompt="два")
 
-    assert client.spent == 12 + 139
+    assert client.spent == pytest.approx(1.2 + 16.5)
 
 
 @pytest.mark.asyncio
